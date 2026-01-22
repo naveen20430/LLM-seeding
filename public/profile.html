@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile - GEO Audit Tool</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .profile-container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+        }
+        .save-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .history-section {
+            margin-top: 3rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="profile-container">
+        <header class="profile-header">
+            <h1>User Profile</h1>
+            <a href="dashboard.html" style="color: var(--primary-color);">Back to Dashboard</a>
+        </header>
+
+        <form id="profileForm">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name">
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" disabled style="opacity: 0.7; cursor: not-allowed;">
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone">
+            </div>
+            <div class="form-group">
+                <label>Current Credits</label>
+                <div id="credits" style="font-size: 1.25rem; font-weight: bold; color: var(--primary-color);">Loading...</div>
+            </div>
+            <button type="submit" class="save-btn">Save Changes</button>
+        </form>
+
+        <div class="history-section">
+            <h2>Audit History</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>URL</th>
+                        <th>Score</th>
+                        <th>Verdict</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    <!-- History will be populated here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function loadProfile() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (res.status === 401) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                const data = await res.json();
+                const user = data.user;
+
+                document.getElementById('name').value = user.name || '';
+                document.getElementById('email').value = user.email || '';
+                document.getElementById('phone').value = user.phone || '';
+                document.getElementById('credits').textContent = user.credits;
+            } catch (err) {
+                console.error('Failed to load profile', err);
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/user/history');
+                const data = await res.json();
+                
+                const tbody = document.getElementById('historyTableBody');
+                if (data.audits && data.audits.length > 0) {
+                    tbody.innerHTML = data.audits.map(audit => `
+                        <tr>
+                            <td>${new Date(audit.timestamp).toLocaleDateString()} ${new Date(audit.timestamp).toLocaleTimeString()}</td>
+                            <td><a href="${audit.url}" target="_blank" style="color: var(--primary-color);">${audit.url}</a></td>
+                            <td>${audit.overall_score}</td>
+                            <td>${audit.verdict ? audit.verdict.substring(0, 50) + '...' : 'N/A'}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4">No audit history found.</td></tr>';
+                }
+            } catch (err) {
+                console.error('Failed to load history', err);
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const phone = document.getElementById('phone').value;
+
+            try {
+                const res = await fetch('/api/user/profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone })
+                });
+                
+                if (res.ok) {
+                    alert('Profile updated successfully');
+                    loadProfile(); // Refresh data
+                } else {
+                    alert('Failed to update profile');
+                }
+            } catch (err) {
+                alert('Error updating profile');
+            }
+        });
+
+        loadProfile();
+        loadHistory();
+    </script>
+</body>
+</html>

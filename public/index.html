@@ -3,107 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GEO Audit Tool</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Login - GEO Audit Tool</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+        }
+        .auth-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .auth-link {
+            display: block;
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+    </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🤖 GEO Audit</h1>
-            <p>Generative Engine Optimization & AI Search Readiness</p>
-        </header>
-
-        <section class="input-section">
-            <input type="url" id="urlInput" placeholder="https://example.com" required>
-            <button id="auditBtn">Run Audit</button>
-        </section>
-
-        <div id="loading" class="hidden">
-            <div class="spinner"></div>
-            <p>Analyzing website content & structure...</p>
-        </div>
-
-        <div id="error" class="hidden"></div>
-
-        <div id="results" class="hidden">
-            <div class="dashboard-grid">
-                <!-- Left Column: Score -->
-                <aside>
-                    <div class="score-card">
-                        <div class="score-circle-container" id="scoreCircle">
-                            <div class="score-circle-inner">
-                                <span id="overallScore">0</span>
-                                <span class="score-label">OVERALL</span>
-                            </div>
-                        </div>
-                        <div class="projected-score">
-                            Potential Score: <strong id="projectedScore">0</strong>
-                        </div>
-                        <button id="downloadBtn">⬇️ Download Report</button>
-                    </div>
-                </aside>
-
-                <!-- Right Column: Details -->
-                <main>
-                    <div class="details-area">
-                        <div class="tabs">
-                            <button class="tab-btn active" data-tab="crawlability">Crawlability</button>
-                            <button class="tab-btn" data-tab="authority">Authority</button>
-                            <button class="tab-btn" data-tab="entity">Entity Clarity</button>
-                            <button class="tab-btn" data-tab="ai">AI Readiness</button>
-                            <button class="tab-btn" data-tab="schema">Structured Data</button>
-                            <button class="tab-btn" data-tab="seeding">Seeding</button>
-                        </div>
-
-                        <div id="content-area">
-                            <div id="crawlability" class="tab-content">
-                                <h3>🤖 Robots.txt & Crawlability</h3>
-                                <div id="crawlabilityContent"></div>
-                            </div>
-
-                            <div id="authority" class="tab-content hidden">
-                                <h3>1. Authority & Trust</h3>
-                                <div id="authorityContent"></div>
-                            </div>
-                            
-                            <div id="entity" class="tab-content hidden">
-                                <h3>2. Entity Clarity</h3>
-                                <div id="entityContent"></div>
-                            </div>
-
-                            <div id="ai" class="tab-content hidden">
-                                <h3>3. AI Readiness</h3>
-                                <div id="aiContent"></div>
-                            </div>
-
-                            <div id="schema" class="tab-content hidden">
-                                <h3>4. Structured Data</h3>
-                                <div id="schemaContent"></div>
-                            </div>
-
-                            <div id="seeding" class="tab-content hidden">
-                                <h3>5. LLM Seeding</h3>
-                                <div id="seedingContent"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="aiVerdictSection" class="verdict-section hidden">
-                        <h2 class="verdict-header">🧠 AI Verdicts</h2>
-                        <div id="aiVerdictContent"></div>
-                    </div>
-                    
-                    <div id="heuristicVerdictSection" class="verdict-section">
-                         <h2 class="verdict-header">📋 Verdict & Next Steps</h2>
-                         <div id="heuristicVerdictContent" class="verdict-card"></div>
-                    </div>
-                </main>
+    <div class="auth-container">
+        <h2 style="text-align: center; margin-bottom: 2rem;">Login</h2>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" required>
             </div>
-        </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+            </div>
+            <button type="submit" class="auth-btn">Login</button>
+        </form>
+        <a href="register.html" class="auth-link">Don't have an account? Register</a>
     </div>
-    <script src="script.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    window.location.href = 'dashboard.html';
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert('Login failed');
+            }
+        });
+    </script>
 </body>
 </html>

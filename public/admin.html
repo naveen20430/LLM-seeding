@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - GEO Audit Tool</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-container {
+            max-width: 1000px;
+            margin: 50px auto;
+            padding: 2rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th {
+            background: var(--bg-color);
+            color: var(--text-secondary);
+        }
+        .approve-btn {
+            padding: 0.5rem 1rem;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .approve-btn:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h1>Admin Panel</h1>
+            <a href="index.html" style="color: var(--primary-color);">Back to Tool</a>
+        </header>
+
+        <div style="background: var(--card-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem;">
+            <h3 style="margin-top: 0; margin-bottom: 1rem;">Add New User</h3>
+            <form id="addUserForm" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Email</label>
+                    <input type="email" id="newEmail" required style="padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Password</label>
+                    <input type="password" id="newPassword" required style="padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Role</label>
+                    <select id="newRole" style="padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Credits</label>
+                    <input type="number" id="newCredits" value="100" style="padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; width: 80px;">
+                </div>
+                <button type="submit" class="approve-btn">Add User</button>
+            </form>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Credits</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <!-- Users will be populated here -->
+            </tbody>
+        </table>
+    </div>
+    <script>
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users');
+                if (res.status === 401 || res.status === 403) {
+                    alert('Unauthorized');
+                    window.location.href = 'index.html';
+                    return;
+                }
+                const data = await res.json();
+                
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = data.users.map(user => `
+                    <tr>
+                        <td>${user.name || '-'}</td>
+                        <td>${user.email}</td>
+                        <td>${user.phone || '-'}</td>
+                        <td>${user.role}</td>
+                        <td>${user.credits}</td>
+                        <td>
+                            <span style="color: ${user.is_approved ? '#10b981' : '#f59e0b'}">
+                                ${user.is_approved ? 'Approved' : 'Pending'}
+                            </span>
+                        </td>
+                        <td>
+                            ${!user.is_approved ? `
+                                <button onclick="approveUser(${user.id})" class="approve-btn">Approve</button>
+                            ` : ''}
+                            <button onclick="updateCredits(${user.id}, ${user.credits})" style="padding: 0.5rem; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 0.5rem;">Credits</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load users', err);
+            }
+        }
+
+        async function approveUser(userId) {
+            if (!confirm('Approve this user?')) return;
+            try {
+                const res = await fetch('/api/admin/approve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId })
+                });
+                if (res.ok) loadUsers();
+            } catch (err) {
+                alert('Failed to approve');
+            }
+        }
+
+        async function updateCredits(userId, currentCredits) {
+            const newCredits = prompt('Enter new credit balance:', currentCredits);
+            if (newCredits === null) return;
+            
+            const credits = parseInt(newCredits);
+            if (isNaN(credits)) {
+                alert('Invalid number');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/credits', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, credits })
+                });
+                if (res.ok) loadUsers();
+                else alert('Failed to update credits');
+            } catch (err) {
+                alert('Error updating credits');
+            }
+        }
+
+        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('newEmail').value;
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            const credits = document.getElementById('newCredits').value;
+
+            try {
+                const res = await fetch('/api/admin/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, role, credits: parseInt(credits) })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert('User created successfully');
+                    document.getElementById('addUserForm').reset();
+                    loadUsers();
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert('Failed to create user');
+            }
+        });
+
+        loadUsers();
+    </script>
+</body>
+</html>

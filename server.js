@@ -1,7 +1,10 @@
 const express = require('express');
 const cheerio = require('cheerio');
 const geoAudit = require('./geoAudit');
+const db = require('./db');
+const auth = require('./auth');
 const path = require('path');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
 const app = express();
@@ -9,8 +12,151 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.static('public'));
 app.use(express.json());
+app.use(cookieParser());
 
-app.post('/api/audit', async (req, res) => {
+// Middleware to check auth
+const requireAuth = (req, res, next) => {
+    const token = req.cookies.token || req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ error: 'Unauthorized' });
+
+    const decoded = auth.verifyToken(token);
+    if (!decoded) return res.status(401).json({ error: 'Invalid token' });
+
+    req.user = decoded;
+    next();
+};
+
+const requireAdmin = (req, res, next) => {
+    if (!req.user || req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Forbidden: Admins only' });
+    }
+    next();
+};
+
+// Auth Routes
+app.post('/api/auth/register', async (req, res) => {
+    const { email, password, name, phone } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+
+    try {
+        const existingUser = await db.getUserByEmail(email);
+        if (existingUser) return res.status(400).json({ error: 'User already exists' });
+
+        const hash = await auth.hashPassword(password);
+        // If it's the first user, maybe make them admin? For now, standard user.
+        const newUser = await db.createUser(email, hash, 'user', name, phone);
+        
+        // Generate token immediately or require login? Let's log them in.
+        const token = auth.generateToken(newUser);
+        res.cookie('token', token, { httpOnly: true, maxAge: 24 * 60 * 60 * 1000 });
+        res.json({ user: newUser, message: 'Registration successful. Account pending approval.' });
+    } catch (err) {
+        res.status(500).json({ error: 'Registration failed' });
+    }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+    const { email, password } = req.body;
+    try {
+        const user = await db.getUserByEmail(email);
+        if (!user || !(await auth.comparePassword(password, user.password_hash))) {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+
+        if (!user.is_approved) {
+            return res.status(403).json({ error: 'Account not approved yet. Please contact admin.' });
+        }
+
+        const token = auth.generateToken(user);
+        res.cookie('token', token, { httpOnly: true, maxAge: 24 * 60 * 60 * 1000 });
+        res.json({ user, message: 'Login successful' });
+    } catch (err) {
+        res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+    res.clearCookie('token');
+    res.json({ message: 'Logged out' });
+});
+
+app.get('/api/auth/me', requireAuth, async (req, res) => {
+    const user = await db.getUserById(req.user.id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json({ user });
+});
+
+app.post('/api/user/profile', requireAuth, async (req, res) => {
+    const { name, phone } = req.body;
+    try {
+        const user = await db.updateUserProfile(req.user.id, name, phone);
+        res.json({ user, message: 'Profile updated' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to update profile' });
+    }
+});
+
+app.get('/api/user/history', requireAuth, async (req, res) => {
+    try {
+        const audits = await db.getUserAudits(req.user.id);
+        res.json({ audits });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch history' });
+    }
+});
+
+// Admin Routes
+app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
+    try {
+        const users = await db.getAllUsers();
+        res.json({ users });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch users' });
+    }
+});
+
+app.post('/api/admin/approve', requireAuth, requireAdmin, async (req, res) => {
+    const { userId } = req.body;
+    try {
+        const updatedUser = await db.approveUser(userId);
+        res.json({ user: updatedUser, message: 'User approved' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to approve user' });
+    }
+});
+
+app.post('/api/admin/credits', requireAuth, requireAdmin, async (req, res) => {
+    const { userId, credits } = req.body;
+    if (userId === undefined || credits === undefined) return res.status(400).json({ error: 'User ID and credits required' });
+
+    try {
+        const user = await db.updateUserCredits(userId, credits);
+        res.json({ user, message: 'Credits updated' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to update credits' });
+    }
+});
+
+app.post('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
+    const { email, password, role, credits } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+
+    try {
+        const existingUser = await db.getUserByEmail(email);
+        if (existingUser) return res.status(400).json({ error: 'User already exists' });
+
+        const hash = await auth.hashPassword(password);
+        const newUser = await db.createUserAdmin(email, hash, role || 'user', credits || 100);
+        
+        res.json({ user: newUser, message: 'User created successfully' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to create user' });
+    }
+});
+
+
+
+app.post('/api/audit', requireAuth, async (req, res) => {
     const { url, apiKey, geminiApiKey, perplexityApiKey } = req.body;
     
     // Use provided key or fallback to env
@@ -119,7 +265,7 @@ app.post('/api/audit', async (req, res) => {
         
         // We await here to ensure it's saved, but catch errors so response isn't blocked
         try {
-            await db.createAudit(url, overallScore, mainVerdict, responseData);
+            await db.createAudit(url, overallScore, mainVerdict, responseData, req.user.id);
         } catch (dbErr) {
             console.error('Failed to save audit to DB:', dbErr);
         }

@@ -1,3 +1,29 @@
+async function checkAuth() {
+    try {
+        const res = await fetch('/api/auth/me');
+        if (res.status === 401 || res.status === 403) {
+            window.location.href = 'index.html';
+            return;
+        }
+        const data = await res.json();
+        document.getElementById('creditDisplay').textContent = `Credits: ${data.user.credits}`;
+        
+        if (data.user.role === 'admin') {
+            document.getElementById('adminLink').style.display = 'inline-block';
+        }
+    } catch (err) {
+        window.location.href = 'index.html';
+    }
+}
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = 'index.html';
+});
+
+// Call on load
+checkAuth();
+
 let currentData = null;
 
 document.getElementById('auditBtn').addEventListener('click', async () => {
@@ -36,6 +62,10 @@ document.getElementById('auditBtn').addEventListener('click', async () => {
         }
 
         currentData = data;
+        
+        // Refresh credits after audit
+        checkAuth();
+
         renderResults(data);
     } catch (err) {
         showError(err.message);
