@@ -98,20 +98,33 @@ app.post('/api/audit', async (req, res) => {
         // Filter out nulls
         aiVerdicts.push(...results.filter(r => r !== null));
 
-        res.json({
+        const responseData = {
             url,
-            robots: robotsStatus,
             scores: {
-                overall: overallScore,
-                projected: projectedScore,
                 authority,
                 entity,
                 aiReadiness,
                 structuredData,
-                seeding
+                seeding,
+                overall: overallScore,
+                projected: projectedScore
             },
-            aiVerdicts
-        });
+            verdicts: aiVerdicts, // Return all verdicts
+            robots: robotsStatus
+        };
+
+        // Save to Database (Fire and forget or await)
+        // Pick the first verdict text for the 'verdict' column, or join them
+        const mainVerdict = aiVerdicts.length > 0 ? aiVerdicts[0].verdict : 'No AI verdict available';
+        
+        // We await here to ensure it's saved, but catch errors so response isn't blocked
+        try {
+            await db.createAudit(url, overallScore, mainVerdict, responseData);
+        } catch (dbErr) {
+            console.error('Failed to save audit to DB:', dbErr);
+        }
+
+        res.json(responseData);
 
     } catch (e) {
         res.status(500).json({ error: `Internal Server Error: ${e.message}` });
