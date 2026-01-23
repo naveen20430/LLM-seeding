@@ -46,6 +46,30 @@
                     Run Audit
                 </button>
             </div>
+            
+            <div class="mt-4">
+                <button id="settingsToggle" class="text-slate-500 hover:text-indigo-600 text-sm font-medium flex items-center gap-1 mx-auto transition-colors">
+                    <span>⚙️ Configure AI Models (Optional)</span>
+                    <svg class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div id="settingsPanel" class="hidden mt-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm animate-fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">OpenAI API Key</label>
+                            <input type="password" id="openaiKey" placeholder="sk-..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Gemini API Key</label>
+                            <input type="password" id="geminiKey" placeholder="AIza..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Perplexity API Key</label>
+                            <input type="password" id="perplexityKey" placeholder="pplx-..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 transition-colors">
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-3 text-center">Keys are never stored, only used for this session.</p>
+                </div>
+            </div>
         </section>
 
         <div id="loading" class="hidden text-center my-10">
@@ -134,27 +158,5 @@
         </div>
     </div>
     <script src="script.js"></script>
-    <script>
-        // Simple tab switching logic for Tailwind classes
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                // Reset all tabs
-                document.querySelectorAll('.tab-btn').forEach(b => {
-                    b.classList.remove('active', 'text-indigo-600', 'border-indigo-600');
-                    b.classList.add('text-slate-500', 'border-transparent');
-                });
-                // Activate clicked tab
-                btn.classList.add('active', 'text-indigo-600', 'border-indigo-600');
-                btn.classList.remove('text-slate-500', 'border-transparent');
-                
-                // Content switching handled by script.js but we ensure visibility classes
-                const tabName = btn.dataset.tab;
-                document.querySelectorAll('.tab-content').forEach(content => {
-                    content.classList.add('hidden');
-                });
-                document.getElementById(tabName).classList.remove('hidden');
-            });
-        });
-    </script>
 </body>
 </html>

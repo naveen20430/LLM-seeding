@@ -43,10 +43,14 @@ document.getElementById('auditBtn').addEventListener('click', async () => {
     errorDiv.classList.add('hidden');
 
     try {
+        const apiKey = document.getElementById('openaiKey').value;
+        const geminiApiKey = document.getElementById('geminiKey').value;
+        const perplexityApiKey = document.getElementById('perplexityKey').value;
+
         const response = await fetch('/api/audit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url })
+            body: JSON.stringify({ url, apiKey, geminiApiKey, perplexityApiKey })
         });
 
         const contentType = response.headers.get("content-type");
@@ -155,19 +159,23 @@ function renderResults(data) {
     const score = data.scores.overall;
     // Calculate percentage for conic gradient (score * 3.6 degrees) - but since we want the gap to be white/bg
     // conic-gradient(primary 0% X%, bg X% 100%)
-    scoreCircle.style.background = `conic-gradient(var(--primary) 0% ${score}%, #e2e8f0 ${score}% 100%)`;
+    scoreCircle.style.background = `conic-gradient(#4f46e5 0% ${score}%, #e2e8f0 ${score}% 100%)`;
 
     // Crawlability Info
     const crawlDiv = document.getElementById('crawlabilityContent');
-    let crawlHtml = `<p><strong>🤖 Robots.txt:</strong> ${data.robots.status}</p>`;
+    let crawlHtml = `<p class="text-gray-700 mb-2"><strong>🤖 Robots.txt:</strong> ${data.robots.status}</p>`;
     if (data.robots.sitemaps && data.robots.sitemaps.length > 0) {
-        crawlHtml += `<p><strong>🗺️ Sitemaps Found:</strong> ${data.robots.sitemaps.length}</p>`;
-        crawlHtml += '<ul>' + data.robots.sitemaps.map(s => `<li><a href="${s}" target="_blank">${s}</a></li>`).join('') + '</ul>';
+        crawlHtml += `<p class="text-gray-700 mb-2"><strong>🗺️ Sitemaps Found:</strong> ${data.robots.sitemaps.length}</p>`;
+        crawlHtml += '<ul class="list-disc pl-5 space-y-1 text-indigo-600">' + data.robots.sitemaps.map(s => `<li><a href="${s}" target="_blank" class="hover:underline">${s}</a></li>`).join('') + '</ul>';
     } else {
-        crawlHtml += '<p>No sitemaps detected in robots.txt.</p>';
+        crawlHtml += '<p class="text-gray-500 italic">No sitemaps detected in robots.txt.</p>';
     }
     if (data.robots.contentPreview) {
-        crawlHtml += `<h4>📄 Content Preview</h4><pre style="background:#f4f4f4;padding:10px;border-radius:5px;overflow-x:auto;">${data.robots.contentPreview.replace(/</g, '&lt;')}</pre>`;
+        crawlHtml += `
+            <div class="mt-4">
+                <h4 class="font-semibold text-gray-800 mb-2">📄 Content Preview</h4>
+                <pre class="bg-slate-100 p-4 rounded-lg overflow-x-auto text-sm text-gray-700 border border-slate-200">${data.robots.contentPreview.replace(/</g, '&lt;')}</pre>
+            </div>`;
     }
     crawlDiv.innerHTML = crawlHtml;
 
@@ -192,11 +200,11 @@ function renderResults(data) {
             const providerClass = v.provider.toLowerCase(); 
             
             verdictsHtml += `
-                <div class="verdict-card ${providerClass}">
-                    <div class="model-badge">
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm mb-4">
+                    <div class="inline-block bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded-full mb-4">
                         ✨ Analyzed by ${v.provider} (${v.model})
                     </div>
-                    <div class="markdown-body">${parseMarkdown(v.verdict)}</div>
+                    <div class="prose prose-sm max-w-none text-gray-700">${parseMarkdown(v.verdict)}</div>
                 </div>
             `;
         });
@@ -211,7 +219,12 @@ function renderResults(data) {
 
 function renderCategory(elementId, data) {
     const container = document.getElementById(elementId);
-    let html = `<h4>Score: ${data.score}/100</h4><ul class="findings-list">`;
+    let html = `
+        <div class="flex items-center gap-3 mb-4">
+            <span class="text-lg font-bold text-slate-700">Score:</span>
+            <span class="text-2xl font-bold ${data.score >= 80 ? 'text-emerald-600' : data.score >= 50 ? 'text-amber-500' : 'text-red-500'}">${data.score}/100</span>
+        </div>
+        <ul class="list-disc pl-5 space-y-2 text-gray-600">`;
     data.findings.forEach(f => {
         html += `<li>${f}</li>`;
     });
@@ -224,19 +237,28 @@ function renderHeuristicVerdict(score) {
     let html = '';
     
     if (score > 80) {
-        html += '<p class="success"><strong>Verdict: Excellent!</strong> Your site is highly structured and authoritative.</p>';
+        html += '<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-6 mb-6"><p class="text-emerald-800 font-medium text-lg flex items-center gap-2"><span class="text-2xl">🏆</span> <strong>Verdict: Excellent!</strong> Your site is highly structured and authoritative.</p></div>';
     } else if (score > 50) {
-        html += '<p class="warning"><strong>Verdict: Average.</strong> Good foundation but needs more structured data and clarity.</p>';
+        html += '<div class="bg-amber-50 border border-amber-200 rounded-xl p-6 mb-6"><p class="text-amber-800 font-medium text-lg flex items-center gap-2"><span class="text-2xl">⚠️</span> <strong>Verdict: Average.</strong> Good foundation but needs more structured data and clarity.</p></div>';
     } else {
-        html += '<p class="error"><strong>Verdict: Needs Work.</strong> Hard for LLMs to parse and trust.</p>';
+        html += '<div class="bg-red-50 border border-red-200 rounded-xl p-6 mb-6"><p class="text-red-800 font-medium text-lg flex items-center gap-2"><span class="text-2xl">🚨</span> <strong>Verdict: Needs Work.</strong> Hard for LLMs to parse and trust.</p></div>';
     }
 
     html += `
-        <h3>High-Impact Next Steps</h3>
-        <ul>
-            <li><strong>Structured Data:</strong> Ensure JSON-LD (Organization, FAQPage) is valid.</li>
-            <li><strong>E-E-A-T:</strong> Add clear author bylines and "About Us" links.</li>
-            <li><strong>Formatting:</strong> Use more lists, tables, and short paragraphs.</li>
+        <h3 class="text-lg font-bold text-slate-800 mb-4">High-Impact Next Steps</h3>
+        <ul class="space-y-3">
+            <li class="flex items-start gap-3">
+                <span class="bg-indigo-100 text-indigo-600 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">1</span>
+                <span class="text-gray-700"><strong>Structured Data:</strong> Ensure JSON-LD (Organization, FAQPage) is valid.</span>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="bg-indigo-100 text-indigo-600 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">2</span>
+                <span class="text-gray-700"><strong>E-E-A-T:</strong> Add clear author bylines and "About Us" links.</span>
+            </li>
+            <li class="flex items-start gap-3">
+                <span class="bg-indigo-100 text-indigo-600 rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">3</span>
+                <span class="text-gray-700"><strong>Formatting:</strong> Use more lists, tables, and short paragraphs.</span>
+            </li>
         </ul>
     `;
     container.innerHTML = html;
@@ -251,12 +273,20 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 
 function openTab(tabName, targetBtn) {
     // Update Tabs
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active', 'text-indigo-600', 'border-indigo-600');
+        btn.classList.add('text-slate-500', 'border-transparent');
+    });
+    
     if (targetBtn) {
-        targetBtn.classList.add('active');
+        targetBtn.classList.add('active', 'text-indigo-600', 'border-indigo-600');
+        targetBtn.classList.remove('text-slate-500', 'border-transparent');
     } else {
         const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
-        if (btn) btn.classList.add('active');
+        if (btn) {
+            btn.classList.add('active', 'text-indigo-600', 'border-indigo-600');
+            btn.classList.remove('text-slate-500', 'border-transparent');
+        }
     }
 
     // Content
@@ -268,6 +298,22 @@ function openTab(tabName, targetBtn) {
     if (activeContent) {
         activeContent.classList.remove('hidden');
     }
+}
+
+// Settings Toggle Logic
+const settingsToggle = document.getElementById('settingsToggle');
+if (settingsToggle) {
+    settingsToggle.addEventListener('click', () => {
+        const panel = document.getElementById('settingsPanel');
+        const icon = settingsToggle.querySelector('svg');
+        
+        panel.classList.toggle('hidden');
+        if (panel.classList.contains('hidden')) {
+            icon.style.transform = 'rotate(0deg)';
+        } else {
+            icon.style.transform = 'rotate(180deg)';
+        }
+    });
 }
 
 function parseMarkdown(text) {
