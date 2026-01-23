@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Criteria - Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .criteria-container {
+            max-width: 1000px;
+            margin: 50px auto;
+            padding: 2rem;
+        }
+        .criteria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .criteria-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+        }
+        .criteria-card h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            text-transform: capitalize;
+        }
+        .criteria-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .criteria-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+        }
+        .criteria-list li:last-child {
+            border-bottom: none;
+        }
+        .criteria-list li::before {
+            content: "•";
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="criteria-container">
+        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h1>Audit Criteria Guidelines</h1>
+            <div>
+                <a href="admin.html" style="color: var(--primary-color); margin-right: 1rem;">Back to Admin</a>
+                <a href="dashboard.html" style="color: var(--text-secondary);">Dashboard</a>
+            </div>
+        </header>
+
+        <p style="color: var(--text-secondary);">Internal reference for audit scoring parameters.</p>
+
+        <div class="criteria-grid" id="criteriaGrid">
+            <!-- Content injected via JS -->
+        </div>
+    </div>
+
+    <script>
+        // Authentication Check
+        async function checkAdmin() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (!res.ok) throw new Error('Not authenticated');
+                const data = await res.json();
+                if (data.user.role !== 'admin') {
+                    alert('Access Denied: Admins only');
+                    window.location.href = 'dashboard.html';
+                }
+            } catch (err) {
+                window.location.href = 'index.html';
+            }
+        }
+        checkAdmin();
+
+        const criteriaData = { 
+            "accessibility_crawlability": [ 
+                "robots_txt_allows_llm_bots", 
+                "no_noindex_on_key_pages", 
+                "https_enabled", 
+                "stable_uptime", 
+                "fast_server_response_ttfb", 
+                "xml_sitemap_present", 
+                "canonical_urls_set" 
+            ], 
+            "content_understanding": [ 
+                "single_primary_topic_per_page", 
+                "proper_heading_hierarchy", 
+                "explicit_entity_naming", 
+                "simple_factual_language", 
+                "high_answer_density", 
+                "deterministic_statements", 
+                "minimal_marketing_fluff", 
+                "consistent_terminology" 
+            ], 
+            "structured_data_metadata": [ 
+                "organization_schema", 
+                "website_schema", 
+                "webpage_schema", 
+                "article_schema", 
+                "faqpage_schema", 
+                "breadcrumb_schema", 
+                "accurate_meta_title_description", 
+                "open_graph_metadata", 
+                "json_ld_preferred" 
+            ], 
+            "device_mobile_visibility": [ 
+                "mobile_first_responsive_design", 
+                "mobile_pagespeed_above_80", 
+                "font_size_min_16px", 
+                "tap_target_min_48px", 
+                "no_intrusive_popups", 
+                "viewport_meta_tag", 
+                "core_web_vitals_pass" 
+            ], 
+            "voice_conversational_readiness": [ 
+                "faq_style_blocks", 
+                "question_answer_format", 
+                "short_paragraphs", 
+                "natural_language_phrasing", 
+                "what_how_why_headings", 
+                "simple_pronounceable_sentences" 
+            ], 
+            "trust_authority_eeat": [ 
+                "clear_about_page", 
+                "organization_affiliation_stated", 
+                "physical_address_contact_info", 
+                "author_names_credentials", 
+                "government_academic_backing", 
+                "external_citations_references", 
+                "privacy_policy_terms", 
+                "consistent_branding" 
+            ], 
+            "technical_rendering": [ 
+                "server_side_or_static_rendering", 
+                "minimal_js_blocking", 
+                "text_accessible_without_js", 
+                "image_alt_text", 
+                "no_hidden_content" 
+            ], 
+            "freshness_update_signals": [ 
+                "last_updated_timestamps", 
+                "regular_content_updates", 
+                "sitemap_refresh", 
+                "current_year_references", 
+                "no_outdated_content_dominance" 
+            ], 
+            "geo_generative_engine_optimization": [ 
+                "who_we_are_statement", 
+                "what_we_do_statement", 
+                "who_we_serve_statement", 
+                "why_we_matter_statement", 
+                "homepage_summary_paragraphs", 
+                "consistent_entity_description" 
+            ], 
+            "negative_risk_parameters": [ 
+                "no_gated_content", 
+                "no_pdf_only_content", 
+                "no_image_only_text", 
+                "limited_ads", 
+                "no_keyword_stuffing", 
+                "good_grammar_language", 
+                "no_broken_links" 
+            ], 
+            "ai_citation_readiness": [ 
+                "verifiable_claims", 
+                "source_backed_statements", 
+                "non_anonymous_authorship", 
+                "neutral_encyclopedic_tone", 
+                "stable_core_urls" 
+            ] 
+        };
+
+        const grid = document.getElementById('criteriaGrid');
+        
+        // Helper to format keys like "accessibility_crawlability" -> "Accessibility Crawlability"
+        function formatTitle(key) {
+            return key.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        }
+
+        // Helper to format items like "robots_txt_allows_llm_bots" -> "Robots txt allows llm bots"
+        function formatItem(item) {
+            return item.split('_').join(' ');
+        }
+
+        Object.entries(criteriaData).forEach(([category, items]) => {
+            const card = document.createElement('div');
+            card.className = 'criteria-card';
+            
+            const title = document.createElement('h3');
+            title.textContent = formatTitle(category);
+            
+            const list = document.createElement('ul');
+            list.className = 'criteria-list';
+            
+            // Ensure unique items
+            const uniqueItems = [...new Set(items)];
+            
+            uniqueItems.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = formatItem(item);
+                list.appendChild(li);
+            });
+
+            card.appendChild(title);
+            card.appendChild(list);
+            grid.appendChild(card);
+        });
+    </script>
+</body>
+</html>
