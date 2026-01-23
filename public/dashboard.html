@@ -7,112 +7,154 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .score-circle-container {
+            background: conic-gradient(var(--primary, #4f46e5) 0%, #e2e8f0 0%);
+            transition: background 1s ease-out;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            border-top-color: #4f46e5;
+            animation: spin 0.8s linear infinite;
+        }
+    </style>
 </head>
-<body>
-    <div class="container">
-        <header>
-            <div class="header-top" style="display: flex; justify-content: space-between; align-items: center;">
-                <h1>GEO Audit Tool</h1>
-                <div id="userInfo" style="display: flex; gap: 1rem; align-items: center;">
-                    <!-- User info will be injected here -->
-                    <span id="creditDisplay">Credits: ...</span>
-                    <a href="profile.html" style="color: var(--text-primary); text-decoration: none; border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px;">Profile</a>
-                    <button id="logoutBtn" style="padding: 0.5rem; background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); cursor: pointer; border-radius: 4px;">Logout</button>
-                    <a href="admin.html" id="adminLink" style="display: none; color: var(--primary-color);">Admin</a>
+<body class="bg-slate-50 font-[Inter] text-slate-900">
+    <div class="max-w-6xl mx-auto px-6 py-10">
+        <header class="mb-12">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-2">
+                <h1 class="text-4xl font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">GEO Audit Tool</h1>
+                <div id="userInfo" class="flex flex-wrap gap-4 items-center">
+                    <span id="creditDisplay" class="font-medium text-slate-600">Credits: ...</span>
+                    <a href="profile.html" class="text-slate-700 hover:text-indigo-600 font-medium px-3 py-1.5 border border-slate-200 rounded-lg hover:border-indigo-200 transition-colors">Profile</a>
+                    <button id="logoutBtn" class="text-slate-700 hover:text-red-600 font-medium px-3 py-1.5 border border-slate-200 rounded-lg hover:border-red-200 transition-colors">Logout</button>
+                    <a href="admin.html" id="adminLink" class="hidden text-indigo-600 hover:text-indigo-800 font-semibold">Admin Panel</a>
                 </div>
             </div>
-            <p class="subtitle">Optimize for the AI-First Web</p>
+            <p class="text-center md:text-left text-lg text-slate-500">Optimize for the AI-First Web</p>
         </header>
 
-        <section class="input-section">
-            <input type="url" id="urlInput" placeholder="https://example.com" required>
-            <button id="auditBtn">Run Audit</button>
+        <section class="max-w-3xl mx-auto mb-12 transform transition-transform focus-within:scale-[1.01]">
+            <div class="bg-white p-2 rounded-full shadow-lg border border-slate-200 flex items-center">
+                <input type="url" id="urlInput" placeholder="https://example.com" required 
+                    class="flex-1 bg-transparent border-none px-6 py-3 text-lg focus:outline-none w-full text-slate-800 placeholder-slate-400">
+                <button id="auditBtn" 
+                    class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-8 py-3 rounded-full font-semibold hover:opacity-90 transition-opacity whitespace-nowrap">
+                    Run Audit
+                </button>
+            </div>
         </section>
 
-        <div id="loading" class="hidden">
-            <div class="spinner"></div>
-            <p>Analyzing website content & structure...</p>
+        <div id="loading" class="hidden text-center my-10">
+            <div class="spinner w-10 h-10 border-4 border-slate-200 rounded-full mx-auto mb-4"></div>
+            <p class="text-slate-600 font-medium">Analyzing website content & structure...</p>
         </div>
 
-        <div id="error" class="hidden"></div>
+        <div id="error" class="hidden bg-red-50 text-red-700 p-4 rounded-xl border border-red-100 text-center font-medium mb-8"></div>
 
         <div id="results" class="hidden">
-            <div class="dashboard-grid">
+            <div class="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-8 items-start">
                 <!-- Left Column: Score -->
-                <aside>
-                    <div class="score-card">
-                        <div class="score-circle-container" id="scoreCircle">
-                            <div class="score-circle-inner">
-                                <span id="overallScore">0</span>
-                                <span class="score-label">OVERALL</span>
+                <aside class="sticky top-6">
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 text-center">
+                        <div class="score-circle-container w-36 h-36 mx-auto mb-6 rounded-full flex items-center justify-center relative" id="scoreCircle">
+                            <div class="score-circle-inner w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center z-10">
+                                <span id="overallScore" class="text-5xl font-extrabold text-slate-800 leading-none">0</span>
+                                <span class="text-xs font-semibold text-slate-400 mt-1 tracking-wider">OVERALL</span>
                             </div>
                         </div>
-                        <div class="projected-score">
-                            Potential Score: <strong id="projectedScore">0</strong>
+                        <div class="pt-4 border-t border-slate-100 text-sm text-slate-500">
+                            Potential Score: <strong id="projectedScore" class="text-emerald-500 text-lg ml-1">0</strong>
                         </div>
-                        <button id="downloadBtn">⬇️ Download Report</button>
+                        <button id="downloadBtn" class="mt-6 w-full py-2.5 px-4 bg-white border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-all">
+                            ⬇️ Download Report
+                        </button>
                     </div>
                 </aside>
 
                 <!-- Right Column: Details -->
-                <main>
-                    <div class="details-area">
-                        <div class="tabs">
-                            <button class="tab-btn active" data-tab="crawlability">Crawlability</button>
-                            <button class="tab-btn" data-tab="authority">Authority</button>
-                            <button class="tab-btn" data-tab="entity">Entity Clarity</button>
-                            <button class="tab-btn" data-tab="ai">AI Readiness</button>
-                            <button class="tab-btn" data-tab="schema">Structured Data</button>
-                            <button class="tab-btn" data-tab="seeding">Seeding</button>
+                <main class="space-y-8">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="flex overflow-x-auto border-b border-slate-100 bg-slate-50/50 px-2 scrollbar-hide">
+                            <button class="tab-btn active px-5 py-4 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 whitespace-nowrap transition-colors" data-tab="crawlability">Crawlability</button>
+                            <button class="tab-btn px-5 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-indigo-600 whitespace-nowrap transition-colors" data-tab="authority">Authority</button>
+                            <button class="tab-btn px-5 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-indigo-600 whitespace-nowrap transition-colors" data-tab="entity">Entity Clarity</button>
+                            <button class="tab-btn px-5 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-indigo-600 whitespace-nowrap transition-colors" data-tab="ai">AI Readiness</button>
+                            <button class="tab-btn px-5 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-indigo-600 whitespace-nowrap transition-colors" data-tab="schema">Structured Data</button>
+                            <button class="tab-btn px-5 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-indigo-600 whitespace-nowrap transition-colors" data-tab="seeding">Seeding</button>
                         </div>
 
-                        <div id="content-area">
-                            <div id="crawlability" class="tab-content">
-                                <h3>🤖 Robots.txt & Crawlability</h3>
-                                <div id="crawlabilityContent"></div>
+                        <div id="content-area" class="p-8 min-h-[300px]">
+                            <div id="crawlability" class="tab-content animate-fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">🤖 Robots.txt & Crawlability</h3>
+                                <div id="crawlabilityContent" class="space-y-4"></div>
                             </div>
 
-                            <div id="authority" class="tab-content hidden">
-                                <h3>1. Authority & Trust</h3>
-                                <div id="authorityContent"></div>
+                            <div id="authority" class="tab-content hidden animate-fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">1. Authority & Trust</h3>
+                                <div id="authorityContent" class="space-y-4"></div>
                             </div>
                             
-                            <div id="entity" class="tab-content hidden">
-                                <h3>2. Entity Clarity</h3>
-                                <div id="entityContent"></div>
+                            <div id="entity" class="tab-content hidden animate-fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">2. Entity Clarity</h3>
+                                <div id="entityContent" class="space-y-4"></div>
                             </div>
 
-                            <div id="ai" class="tab-content hidden">
-                                <h3>3. AI Readiness</h3>
-                                <div id="aiContent"></div>
+                            <div id="ai" class="tab-content hidden animate-fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">3. AI Readiness</h3>
+                                <div id="aiContent" class="space-y-4"></div>
                             </div>
 
-                            <div id="schema" class="tab-content hidden">
-                                <h3>4. Structured Data</h3>
-                                <div id="schemaContent"></div>
+                            <div id="schema" class="tab-content hidden animate-fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">4. Structured Data</h3>
+                                <div id="schemaContent" class="space-y-4"></div>
                             </div>
 
-                            <div id="seeding" class="tab-content hidden">
-                                <h3>5. LLM Seeding</h3>
-                                <div id="seedingContent"></div>
+                            <div id="seeding" class="tab-content hidden animate-fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">5. LLM Seeding</h3>
+                                <div id="seedingContent" class="space-y-4"></div>
                             </div>
                         </div>
                     </div>
 
-                    <div id="aiVerdictSection" class="verdict-section hidden">
-                        <h2 class="verdict-header">🧠 AI Verdicts</h2>
-                        <div id="aiVerdictContent"></div>
+                    <div id="aiVerdictSection" class="hidden">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-6">🧠 AI Verdicts</h2>
+                        <div id="aiVerdictContent" class="space-y-6"></div>
                     </div>
                     
-                    <div id="heuristicVerdictSection" class="verdict-section">
-                         <h2 class="verdict-header">📋 Verdict & Next Steps</h2>
-                         <div id="heuristicVerdictContent" class="verdict-card"></div>
+                    <div id="heuristicVerdictSection">
+                         <h2 class="text-2xl font-bold text-slate-800 mb-6">📋 Verdict & Next Steps</h2>
+                         <div id="heuristicVerdictContent" class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm relative overflow-hidden"></div>
                     </div>
                 </main>
             </div>
         </div>
     </div>
     <script src="script.js"></script>
+    <script>
+        // Simple tab switching logic for Tailwind classes
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Reset all tabs
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active', 'text-indigo-600', 'border-indigo-600');
+                    b.classList.add('text-slate-500', 'border-transparent');
+                });
+                // Activate clicked tab
+                btn.classList.add('active', 'text-indigo-600', 'border-indigo-600');
+                btn.classList.remove('text-slate-500', 'border-transparent');
+                
+                // Content switching handled by script.js but we ensure visibility classes
+                const tabName = btn.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(tabName).classList.remove('hidden');
+            });
+        });
+    </script>
 </body>
 </html>
