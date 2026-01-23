@@ -43,14 +43,10 @@ document.getElementById('auditBtn').addEventListener('click', async () => {
     errorDiv.classList.add('hidden');
 
     try {
-        const apiKey = document.getElementById('openaiKey').value;
-        const geminiApiKey = document.getElementById('geminiKey').value;
-        const perplexityApiKey = document.getElementById('perplexityKey').value;
-
         const response = await fetch('/api/audit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url, apiKey, geminiApiKey, perplexityApiKey })
+            body: JSON.stringify({ url })
         });
 
         const contentType = response.headers.get("content-type");
@@ -298,22 +294,6 @@ function openTab(tabName, targetBtn) {
     if (activeContent) {
         activeContent.classList.remove('hidden');
     }
-}
-
-// Settings Toggle Logic
-const settingsToggle = document.getElementById('settingsToggle');
-if (settingsToggle) {
-    settingsToggle.addEventListener('click', () => {
-        const panel = document.getElementById('settingsPanel');
-        const icon = settingsToggle.querySelector('svg');
-        
-        panel.classList.toggle('hidden');
-        if (panel.classList.contains('hidden')) {
-            icon.style.transform = 'rotate(0deg)';
-        } else {
-            icon.style.transform = 'rotate(180deg)';
-        }
-    });
 }
 
 function parseMarkdown(text) {
